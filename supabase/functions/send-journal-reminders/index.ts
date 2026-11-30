@@ -4,13 +4,13 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
   Journal reminders. Called every hour by pg_cron (migration
   20261129010000_journal_reminders), authenticated with the same X-Cron-Secret
   as the other scheduled jobs. Who gets one, and when, is decided in SQL by
-  journal_reminder_candidates: the hour they usually journal, on a weekday
-  they have not journaled yet, at most three in a row.
+  journal_reminder_candidates: 1, 3 and 7 days after their last entry, at the
+  hour they last journaled.
 
-  Three emails, shaped on Duolingo's practice reminders:
-  1. A nudge at their usual time, with the 30-second ask.
-  2. Permission to miss a day - guilt is what makes people quit a journal.
-  3. "I'll stop reminding you". Saying the reminders will stop is the single
+  Three emails:
+  1. Day 1 - keep it going, with the 30-second ask.
+  2. Day 3 - permission to have missed days; guilt is what makes people quit.
+  3. Day 7 - "I'll stop reminding you". Saying the reminders will stop is the
      best-performing reactivation message Duolingo has published, and it
      keeps us from nagging someone who has moved on. Journaling again
      restarts the sequence.
@@ -51,35 +51,35 @@ export function copyFor(n: number, rawName: string | null): Copy {
       subject: "I'll stop reminding you",
       heading: 'This is the last reminder for now',
       lines: [
-        "These don't seem to be helping, so I'll stop sending them.",
-        'Your journal is still there whenever you want it. Write one entry and the reminders start again.',
+        "It's been a week since your last entry, so I'll stop sending these.",
+        'Your journal is still there whenever you want it. Write one entry and you will hear from me again.',
       ],
       cta: 'Open my journal',
     };
   }
   if (n === 2) {
     return {
-      subject: 'One line is enough today',
-      heading: 'Missed a day? That is fine.',
+      subject: 'One line is enough to pick it back up',
+      heading: 'Missed a few days? That is normal.',
       lines: [
         'The habit is built on the days you come back, not on never missing one.',
-        'Say one thing about today\'s trading - even "sat on my hands" - and Nova writes it up.',
+        'Say one thing about your last session - even "sat on my hands" - and Nova writes it up.',
       ],
-      cta: "Write today's entry",
+      cta: 'Write an entry',
     };
   }
   return {
-    subject: name ? `${name}, today's trade while it's fresh` : "Today's trade, while it's fresh",
-    heading: 'This is about when you usually journal',
+    subject: name ? `${name}, keep it going` : 'Keep it going',
+    heading: 'Thirty seconds for your next entry',
     lines: [
-      'Thirty seconds is enough. Say what you traded and how it felt, and Nova organises it for you.',
-      'No trades today? Write that down too. The days you sit out count.',
+      'Say what you traded and how it felt, and Nova organises it for you.',
+      'No trades? Write that down too. The days you sit out count.',
     ],
-    cta: "Write today's entry",
+    cta: 'Write an entry',
   };
 }
 
-function buildHtml(copy: Copy, unsubscribeUrl: string): string {
+export function buildHtml(copy: Copy, unsubscribeUrl: string): string {
   const paragraphs = copy.lines
     .map((l) => `<p style="margin:0 0 16px 0;font-size:15px;line-height:1.65;color:#8b8b8b;">${escapeHtml(l)}</p>`)
     .join('');
@@ -118,7 +118,7 @@ function buildHtml(copy: Copy, unsubscribeUrl: string): string {
           <tr>
             <td align="center" style="padding:22px 8px 0 8px;">
               <p style="margin:0;font-size:12px;line-height:1.6;color:#555555;">
-                You get these because you journal in TradeX. At most three in a row, and never at weekends.<br>
+                You get these because you journal in TradeX. Three at most, then they stop.<br>
                 <a href="${unsubscribeUrl}" style="color:#777777;">Unsubscribe</a>
               </p>
             </td>
