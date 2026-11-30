@@ -73,7 +73,14 @@ Deno.serve(async (req: Request) => {
     .eq('unsubscribe_token', token)
     .maybeSingle();
 
-  const accountRecord = abandonRecord ?? trialRecord;
+  /* Journal reminders (send-journal-reminders) - an account too. */
+  const { data: reminderRecord } = abandonRecord || trialRecord ? { data: null } : await supabase
+    .from('journal_reminder_emails')
+    .select('user_id')
+    .eq('unsubscribe_token', token)
+    .maybeSingle();
+
+  const accountRecord = abandonRecord ?? trialRecord ?? reminderRecord;
 
   const { data: auditRecord } = accountRecord ? { data: null } : await supabase
     .from('psychology_audits')
@@ -93,7 +100,9 @@ Deno.serve(async (req: Request) => {
     const { data: user } = await supabase.auth.admin.getUserById(accountRecord.user_id);
     email = user?.user?.email;
     userId = accountRecord.user_id;
-    reason = abandonRecord ? 'unsubscribed_abandon_email' : 'unsubscribed_trial_email';
+    reason = abandonRecord
+      ? 'unsubscribed_abandon_email'
+      : trialRecord ? 'unsubscribed_trial_email' : 'unsubscribed_journal_reminder';
   } else {
     email = (auditRecord as { email: string | null } | null)?.email ?? undefined;
     reason = 'unsubscribed_audit_email';
