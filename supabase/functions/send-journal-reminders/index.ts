@@ -145,6 +145,37 @@ Deno.serve(async (req: Request) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
   );
 
+  /*
+    Test mode: { "test_user_id": "<uuid>" } sends all three emails, marked
+    [TEST], to that account's own address. Nothing is recorded, so it never
+    affects the real sequence. Same secret as the cron, so it is internal-only.
+  */
+  const body = await req.json().catch(() => ({}));
+  if (typeof body?.test_user_id === 'string') {
+    const resendApiKey = Deno.env.get('RESEND_API_KEY');
+    if (!resendApiKey) return json(500, { error: 'RESEND_API_KEY not configured' });
+    const { data: u } = await supabase.auth.admin.getUserById(body.test_user_id);
+    const to = u?.user?.email;
+    if (!to) return json(404, { error: 'no such user' });
+    const { data: prof } = await supabase.from('user_profiles').select('first_name').eq('user_id', body.test_user_id).maybeSingle();
+    const results: number[] = [];
+    for (const n of [1, 2, 3]) {
+      const copy = copyFor(n, prof?.first_name ?? null);
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${resendApiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: FROM,
+          to: [to],
+          subject: `[TEST ${n}/3] ${copy.subject}`,
+          html: buildHtml(copy, `${SITE}`),
+        }),
+      });
+      results.push(res.status);
+    }
+    return json(200, { test: true, statuses: results });
+  }
+
   const { data: flag } = await supabase
     .from('internal_config')
     .select('value')
