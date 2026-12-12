@@ -49,13 +49,19 @@ export const NOVA_VOICE_OUTPUT_ENABLED = false;
 export const BROKER_SYNC_ENABLED = true;
 
 /*
-  The free plan: signed-in users without a subscription get into the journal
-  with weekly limits, and Pro screens show an upgrade card instead of the
-  paywall.
+  The free plan is closed to new signups. It ran from 10 Nov 2026; on
+  12 Dec 2026 the decision was made to go back to trial-only for anyone new.
 
-  Live since 10 Nov 2026. It depends on migration
-  20261107020000_free_plan_open_app.sql and process-voice-journal v29, both
-  already live. Turning it off puts the paywall back in front of the app; the
-  database would still let free users in, so revert that migration too.
+  FREE_PLAN_OFFERED is what the site promises: false means every signup
+  button, the pricing section and onboarding talk about the 14-day trial
+  again, and nobody new is offered "Continue free".
+
+  FREE_PLAN_CLOSED_AT is who keeps it: anyone whose account was created
+  before this moment stays on the free plan exactly as before (limits,
+  veiled Pro screens, "Continue free"). Anyone created after it gets the
+  price screen. has_journal_access() in the database uses the SAME moment
+  (migration 20261212010000_close_free_plan_to_new_signups.sql) - the two
+  must match. Set both to the deploy time on merge day.
 */
-export const FREE_PLAN_ENABLED = true;
+export const FREE_PLAN_OFFERED = false;
+export const FREE_PLAN_CLOSED_AT = '2026-12-19T00:00:00Z';

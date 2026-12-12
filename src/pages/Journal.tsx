@@ -54,7 +54,6 @@ import {
 } from '../services/psychologyChecks';
 import { processVoiceJournalEntry, extractVoiceFields, setVoiceEntryRef, NovaUserError, type VoiceJournalData } from '../services/voiceJournal';
 import { newUuid } from '../lib/uuid';
-import { FREE_PLAN_ENABLED } from '../lib/featureFlags';
 import { freePlanMessage, FREE_SCREENSHOT_LIMIT } from '../lib/freePlan';
 import { useAuth } from '../lib/auth';
 import { correctTradingTerms } from '../utils/tradingVocabulary';
@@ -121,9 +120,9 @@ const formatLocalDate = (date: Date) => {
 
 export default function Journal() {
   const { showToast } = useToast();
-  const { needsSubscription } = useAuth();
+  const { onFreePlan } = useAuth();
   /* Free plan: the database enforces the limits; this only explains them. */
-  const isFree = FREE_PLAN_ENABLED && needsSubscription;
+  const isFree = onFreePlan;
   /* One limit message per entry, not one per autosave. */
   const limitNoticeForRef = React.useRef<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();

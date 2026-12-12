@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { isFreePlanMember } from './freePlan';
 
 const ADMIN_EMAILS = [
   'brandon.jasaraj10@gmail.com',
@@ -43,6 +44,11 @@ type AuthContextType = {
   needsProfile: boolean;
   profileResolved: boolean;
   needsSubscription: boolean;
+  /*
+    No subscription, but joined while the free plan was open (see
+    FREE_PLAN_CLOSED_AT), so they get the free plan rather than the paywall.
+  */
+  onFreePlan: boolean;
   /*
     When a failed payment's grace period runs out, or null when there isn't
     one. checkSubscription already reads this column to decide access; it was
@@ -471,8 +477,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await handleSignOut();
   };
 
+  const onFreePlan = needsSubscription && isFreePlanMember(user);
+
   return (
-    <AuthContext.Provider value={{ user, profile, loading, profileResolved, showWelcome, needsProfile, needsSubscription, pastDue, cardDeclined, isFirstTimeUser, setShowWelcome, setNeedsProfile, setNeedsSubscription, setIsFirstTimeUser, refreshProfile, refreshSubscription, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, profile, loading, profileResolved, showWelcome, needsProfile, needsSubscription, onFreePlan, pastDue, cardDeclined, isFirstTimeUser, setShowWelcome, setNeedsProfile, setNeedsSubscription, setIsFirstTimeUser, refreshProfile, refreshSubscription, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );

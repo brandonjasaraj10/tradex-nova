@@ -10,7 +10,7 @@ import { supabase, getCurrentUser } from '../../lib/supabase';
 import { brokerService, type BrokerFromAPI } from '../../services/brokerService';
 import { useToast } from '../../lib/toastContext';
 import { useDateRange, allTimeRange } from '../../lib/dateRangeContext';
-import { BROKER_SYNC_ENABLED, FREE_PLAN_ENABLED } from '../../lib/featureFlags';
+import { BROKER_SYNC_ENABLED } from '../../lib/featureFlags';
 import { freePlanMessage, UPGRADE_PROMPTS, type UpgradePromptKind } from '../../lib/freePlan';
 import ConfirmModal from './ConfirmModal';
 import { useNavigate } from 'react-router-dom';
@@ -84,10 +84,10 @@ export default function AccountSelector({ accounts, selectedAccount, onAccountCh
     page load - so somebody who had just paid would still be told they were
     on a trial.
   */
-  const { refreshSubscription, needsSubscription } = useAuth();
+  const { refreshSubscription, onFreePlan } = useAuth();
   const navigate = useNavigate();
   /* Free plan: one manual account, no CSV import, no sync. */
-  const isFree = FREE_PLAN_ENABLED && needsSubscription;
+  const isFree = onFreePlan;
   const [upgradePrompt, setUpgradePrompt] = useState<UpgradePromptKind | null>(null);
   const { setDateRange } = useDateRange();
   const [isOpen, setIsOpen] = useState(false);

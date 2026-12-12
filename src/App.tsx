@@ -13,8 +13,7 @@ import { verifyTrialCard } from './services/trialCard';
 import Header from './components/layout/Header';
 import Sidebar from './components/layout/Sidebar';
 import PrivateRoute from './components/shared/PrivateRoute';
-import { FREE_PLAN_ENABLED } from './lib/featureFlags';
-import { hasContinuedFree, markContinuedFree } from './lib/freePlan';
+import { hasContinuedFree, isFreePlanMember, markContinuedFree } from './lib/freePlan';
 import WelcomeAnimation from './components/shared/WelcomeAnimation';
 import ProfileSetup from './components/auth/ProfileSetup';
 import TourOverlay from './components/tour/TourOverlay';
@@ -226,14 +225,17 @@ function PrivateLayout() {
   }
 
   /*
-    On the free plan the price screen is an offer, made once: after
-    "Continue free" they go straight to the app from then on.
+    For free plan members the price screen is an offer, made once: after
+    "Continue free" they go straight to the app from then on. Anyone who
+    joined after the free plan closed (FREE_PLAN_CLOSED_AT) gets the price
+    screen with no way round it.
   */
-  if (needsSubscription && user && profile && !(continuedFree || hasContinuedFree(user.id))) {
+  const freeMember = isFreePlanMember(user);
+  if (needsSubscription && user && profile && !(freeMember && (continuedFree || hasContinuedFree(user.id)))) {
     return (
       <Suspense fallback={<PageLoader fullScreen />}>
         <Payment
-          onContinueFree={FREE_PLAN_ENABLED ? () => {
+          onContinueFree={freeMember ? () => {
             markContinuedFree(user.id);
             setContinuedFree(true);
           } : undefined}

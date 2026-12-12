@@ -5,7 +5,7 @@ import PreTradeScales from '../components/journal/PreTradeScales';
 import TranscriptToEntry from '../components/sales/TranscriptToEntry';
 import { Split, Section, ClosingCta } from '../components/marketing/blocks';
 import { Frame, PullQuote, ShippedTimeline, StatBand } from '../components/marketing/product';
-import { FREE_PLAN_ENABLED } from '../lib/featureFlags';
+import { FREE_PLAN_OFFERED } from '../lib/featureFlags';
 
 /*
   The founder page.
@@ -122,7 +122,7 @@ export default function About() {
       <Section
         eyebrow="Shipping"
         title="What has actually shipped"
-        lead="Not a roadmap. Real dates, from the commit history — including the one thing that has not landed yet."
+        lead="Not a roadmap. Real dates, from the commit history."
       >
         <ShippedTimeline />
       </Section>
@@ -131,7 +131,7 @@ export default function About() {
         <StatBand
           items={[
             { value: '1', label: 'Plan, with everything in it' },
-            FREE_PLAN_ENABLED
+            FREE_PLAN_OFFERED
               ? { value: '$0', label: 'To start. The journal is free' }
               : { value: '14', label: 'Days free before anything is charged' },
             { value: '0', label: 'Compliance badges we have not earned' },

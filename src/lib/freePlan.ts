@@ -1,4 +1,14 @@
-import { FREE_PLAN_ENABLED } from './featureFlags';
+import type { User } from '@supabase/supabase-js';
+import { FREE_PLAN_CLOSED_AT, FREE_PLAN_OFFERED } from './featureFlags';
+
+/*
+  Whether this person joined while the free plan was open, and so keeps it.
+  Only matters when they have no subscription; paying users are unaffected.
+*/
+export function isFreePlanMember(user: Pick<User, 'created_at'> | null | undefined): boolean {
+  if (!user?.created_at) return false;
+  return new Date(user.created_at).getTime() < new Date(FREE_PLAN_CLOSED_AT).getTime();
+}
 
 /*
   Free plan helpers shared by the screens that hit a limit.
@@ -41,7 +51,6 @@ export function freePlanMessage(err: unknown): string | null {
 const continuedKey = (userId: string) => `tradex.freePlan.continued.${userId}`;
 
 export function hasContinuedFree(userId: string): boolean {
-  if (!FREE_PLAN_ENABLED) return false;
   try {
     return localStorage.getItem(continuedKey(userId)) === '1';
   } catch {
@@ -76,12 +85,12 @@ export const UPGRADE_PROMPTS: Record<UpgradePromptKind, { title: string; message
 };
 
 /*
-  The front door. With the free plan on, everyone joins free - no card - and
+  The front door. With the free plan offered, everyone joins free - no card - and
   the trial moves to the upgrade buttons (locked sections, limits, plans
   screen). With it off, the site keeps saying what is true today: a 14-day
   trial with a card. One place, so no page can promise the other one.
 */
-export const SIGNUP_CTA = FREE_PLAN_ENABLED ? 'Start free' : 'Start journaling';
-export const SIGNUP_SUBLINE = FREE_PLAN_ENABLED
+export const SIGNUP_CTA = FREE_PLAN_OFFERED ? 'Start free' : 'Start journaling';
+export const SIGNUP_SUBLINE = FREE_PLAN_OFFERED
   ? 'Free to start \u00b7 No card needed'
   : '14 days free \u00b7 Cancel in two clicks';

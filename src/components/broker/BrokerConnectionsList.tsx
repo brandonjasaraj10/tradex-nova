@@ -4,7 +4,6 @@ import { motion } from 'framer-motion';
 import { Link2, CheckCircle2, AlertCircle, Clock, Upload, Plus, X, RefreshCw, DollarSign, Pencil, PauseCircle, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
-import { FREE_PLAN_ENABLED } from '../../lib/featureFlags';
 import { UPGRADE_PROMPTS, type UpgradePromptKind } from '../../lib/freePlan';
 import Button from '../shared/Button';
 import ConfirmModal from '../shared/ConfirmModal';
@@ -23,9 +22,9 @@ export default function BrokerConnectionsList() {
   */
   const { refreshAccounts, selectedAccount, setSelectedAccount } = useAccount();
   const navigate = useNavigate();
-  const { needsSubscription } = useAuth();
+  const { onFreePlan } = useAuth();
   /* Free plan: one account and no statement import, each offering the trial instead. */
-  const isFree = FREE_PLAN_ENABLED && needsSubscription;
+  const isFree = onFreePlan;
   const [upgradePrompt, setUpgradePrompt] = useState<UpgradePromptKind | null>(null);
   /*
     Deleting for real. The server refuses while trades point at the account,

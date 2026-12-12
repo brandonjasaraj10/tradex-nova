@@ -1,6 +1,5 @@
 import { useState, ReactNode } from 'react';
 import { CheckSquare, Square, X } from 'lucide-react';
-import { FREE_PLAN_ENABLED } from '../../lib/featureFlags';
 
 /*
   Real interface, not descriptions of it.
@@ -586,12 +585,7 @@ const SHIPPED: { date: string; title: string; body: string; shipped: boolean }[]
     body: 'An animated Nova walks new traders through setup, and remembers what they said there when they talk to it later.',
     shipped: true,
   },
-  {
-    date: 'Nov 2026',
-    title: 'A free plan',
-    body: 'The journal, free: five entries and three Nova voice entries a week, one account. Upgrade when you want the analytics, calendar, Nova chat and sync.',
-    shipped: FREE_PLAN_ENABLED,
-  },
+  /* 'A free plan' (Nov 2026) was here. Closed to new signups on 12 Dec 2026, so it is no longer listed. */
 ];
 
 export function ShippedTimeline() {

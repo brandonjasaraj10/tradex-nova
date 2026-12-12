@@ -6,7 +6,7 @@ import Button from '../components/shared/Button';
 import DateRangePicker from '../components/shared/DateRangePicker';
 import AccountSelector from '../components/shared/AccountSelector';
 import OpenPositions from '../components/trades/OpenPositions';
-import { BROKER_SYNC_ENABLED, FREE_PLAN_ENABLED } from '../lib/featureFlags';
+import { BROKER_SYNC_ENABLED } from '../lib/featureFlags';
 import { useAuth } from '../lib/auth';
 import BalanceCard from '../components/dashboard/BalanceCard';
 import GoalCounter from '../components/dashboard/GoalCounter';
@@ -105,9 +105,9 @@ function WinningDaysCard({ winningDays }: { winningDays: number }) {
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { needsSubscription } = useAuth();
+  const { onFreePlan } = useAuth();
   /* Free plan: NOVA Score and reports are Pro, so they offer the trial instead. */
-  const isFree = FREE_PLAN_ENABLED && needsSubscription;
+  const isFree = onFreePlan;
   const { accounts, selectedAccount, setSelectedAccount, refreshAccounts } = useAccount();
 
   /*

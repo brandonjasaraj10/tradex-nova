@@ -3,7 +3,6 @@ import { supabase } from './supabase';
 import { useAuth } from './auth';
 import { useDataSync } from './dataSync';
 import { seedTourDemoData, cleanupTourDemoData } from './tourDemoData';
-import { FREE_PLAN_ENABLED } from './featureFlags';
 
 export type TourStep = {
   id: string;
@@ -151,8 +150,8 @@ export function useTour() {
 }
 
 export function TourProvider({ children }: { children: React.ReactNode }) {
-  const { user, profile, needsSubscription, setIsFirstTimeUser } = useAuth();
-  const steps = FREE_PLAN_ENABLED && needsSubscription ? FREE_TOUR_STEPS : TOUR_STEPS;
+  const { user, profile, onFreePlan, setIsFirstTimeUser } = useAuth();
+  const steps = onFreePlan ? FREE_TOUR_STEPS : TOUR_STEPS;
   /*
     The tour only starts once the app is actually on screen. Before this it
     started 1.5s after sign-in wherever the user was - the name screen, the

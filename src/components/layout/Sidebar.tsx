@@ -15,7 +15,6 @@ import {
   ListOrdered,
   Lock,
 } from 'lucide-react';
-import { FREE_PLAN_ENABLED } from '../../lib/featureFlags';
 import Wordmark, { XMark } from '../shared/Wordmark';
 
 const navigation = [
@@ -37,9 +36,9 @@ interface SidebarProps {
 
 export default function Sidebar({ onCollapseChange, mobileOpen = false, onMobileClose }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const { signOut, needsSubscription } = useAuth();
+  const { signOut, onFreePlan } = useAuth();
   /* Free plan: a small lock beside the Pro screens, which open an upgrade card. */
-  const showLocks = FREE_PLAN_ENABLED && needsSubscription;
+  const showLocks = onFreePlan;
 
   const handleToggle = () => {
     const newState = !isCollapsed;
