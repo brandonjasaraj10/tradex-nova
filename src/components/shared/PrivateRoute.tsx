@@ -4,18 +4,17 @@ import { useEffect, useState } from 'react';
 import { checkSubscriptionAccess } from '../../services/subscriptionService';
 import PageLoader from './PageLoader';
 import { writeHeldFirstEntry } from '../../services/onboardingWriteBack';
-import { isFreePlanMember } from '../../lib/freePlan';
 import { ProLockProvider } from './ProVeil';
 
 export type ProFeature = 'analytics' | 'calendar' | 'nova';
 
 /*
-  requirePaid names the Pro screen this route is. A free plan member (joined
-  before FREE_PLAN_CLOSED_AT, no subscription) sees that screen with every section veiled (see ProVeil) instead of
+  requirePaid names the Pro screen this route is. A free plan member (on the
+  free_plan_members list, no subscription) sees that screen with every section veiled (see ProVeil) instead of
   the paywall; every other route lets them in. Anyone else without access gets the paywall.
 */
 export default function PrivateRoute({ children, requirePaid }: { children: React.ReactNode; requirePaid?: ProFeature }) {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, freePlanMember } = useAuth();
   const [subscriptionChecking, setSubscriptionChecking] = useState(true);
   const [hasAccess, setHasAccess] = useState(false);
   const location = useLocation();
@@ -37,7 +36,7 @@ export default function PrivateRoute({ children, requirePaid }: { children: Reac
           and the journal picks the row up through realtime when it lands.
           Free plan members can save it without a subscription.
         */
-        if (access.hasAccess || isFreePlanMember(user)) void writeHeldFirstEntry();
+        if (access.hasAccess || freePlanMember) void writeHeldFirstEntry();
         setSubscriptionChecking(false);
       } else if (!authLoading) {
         setSubscriptionChecking(false);
@@ -56,7 +55,7 @@ export default function PrivateRoute({ children, requirePaid }: { children: Reac
   }
 
   if (!hasAccess && location.pathname !== '/payment') {
-    if (!isFreePlanMember(user)) return <Navigate to="/payment" />;
+    if (!freePlanMember) return <Navigate to="/payment" />;
     if (requirePaid) return <ProLockProvider locked>{children}</ProLockProvider>;
   }
 

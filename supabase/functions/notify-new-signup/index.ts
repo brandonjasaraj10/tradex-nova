@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
         <p style="margin:0 0 12px"><strong>${escapeHtml(name)}</strong> just signed up for TradeX.</p>
         <p style="margin:0 0 4px">Email: ${escapeHtml(email)}</p>
         <p style="margin:0 0 16px">Signups today: ${today ?? "?"} &middot; All time: ${total ?? "?"}</p>
-        <p style="margin:0;color:#666;font-size:13px">They start on the free plan.</p>
+        <p style="margin:0;color:#666;font-size:13px">Next they see the 14-day trial (card required). The free plan is closed to new signups.</p>
       </div>`;
 
     const res = await fetch("https://api.resend.com/emails", {

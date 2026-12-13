@@ -1,13 +1,28 @@
-import type { User } from '@supabase/supabase-js';
-import { FREE_PLAN_CLOSED_AT, FREE_PLAN_OFFERED } from './featureFlags';
+import { supabase } from './supabase';
+import { FREE_PLAN_OFFERED } from './featureFlags';
 
 /*
-  Whether this person joined while the free plan was open, and so keeps it.
-  Only matters when they have no subscription; paying users are unaffected.
+  Whether this person actually got the free plan before it closed to new
+  signups, and so keeps it (see free_plan_members). Only asked for people
+  with no subscription; paying users never reach this.
+
+  On any error the answer is "not a member", which shows the price screen -
+  the database refuses them anyway, so pretending otherwise would only give
+  them an app that cannot load its data.
 */
-export function isFreePlanMember(user: Pick<User, 'created_at'> | null | undefined): boolean {
-  if (!user?.created_at) return false;
-  return new Date(user.created_at).getTime() < new Date(FREE_PLAN_CLOSED_AT).getTime();
+export async function fetchFreePlanMembership(userId: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase
+      .from('free_plan_members')
+      .select('user_id')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) throw error;
+    return !!data;
+  } catch (error) {
+    console.error('Error checking free plan membership:', error);
+    return false;
+  }
 }
 
 /*

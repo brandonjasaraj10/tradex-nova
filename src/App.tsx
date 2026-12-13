@@ -13,7 +13,7 @@ import { verifyTrialCard } from './services/trialCard';
 import Header from './components/layout/Header';
 import Sidebar from './components/layout/Sidebar';
 import PrivateRoute from './components/shared/PrivateRoute';
-import { hasContinuedFree, isFreePlanMember, markContinuedFree } from './lib/freePlan';
+import { hasContinuedFree, markContinuedFree } from './lib/freePlan';
 import WelcomeAnimation from './components/shared/WelcomeAnimation';
 import ProfileSetup from './components/auth/ProfileSetup';
 import TourOverlay from './components/tour/TourOverlay';
@@ -114,7 +114,7 @@ function PrivateLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { showToast } = useToast();
-  const { user, profile, loading, profileResolved, showWelcome, needsProfile, needsSubscription, isFirstTimeUser, setShowWelcome, setNeedsProfile, setNeedsSubscription, refreshProfile, refreshSubscription } = useAuth();
+  const { user, profile, loading, profileResolved, showWelcome, needsProfile, needsSubscription, freePlanMember, isFirstTimeUser, setShowWelcome, setNeedsProfile, setNeedsSubscription, refreshProfile, refreshSubscription } = useAuth();
 
   /*
     Authorise the trial card while they are still here.
@@ -226,16 +226,14 @@ function PrivateLayout() {
 
   /*
     For free plan members the price screen is an offer, made once: after
-    "Continue free" they go straight to the app from then on. Anyone who
-    joined after the free plan closed (FREE_PLAN_CLOSED_AT) gets the price
-    screen with no way round it.
+    "Continue free" they go straight to the app from then on. Anyone not on
+    the free_plan_members list gets the price screen with no way round it.
   */
-  const freeMember = isFreePlanMember(user);
-  if (needsSubscription && user && profile && !(freeMember && (continuedFree || hasContinuedFree(user.id)))) {
+  if (needsSubscription && user && profile && !(freePlanMember && (continuedFree || hasContinuedFree(user.id)))) {
     return (
       <Suspense fallback={<PageLoader fullScreen />}>
         <Payment
-          onContinueFree={freeMember ? () => {
+          onContinueFree={freePlanMember ? () => {
             markContinuedFree(user.id);
             setContinuedFree(true);
           } : undefined}

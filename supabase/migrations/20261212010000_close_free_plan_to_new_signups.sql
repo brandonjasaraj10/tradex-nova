@@ -1,22 +1,25 @@
 /*
   Close the free plan to new signups (decided 12 Dec 2026).
 
-  NOT APPLIED WHILE ON THE BRANCH. This changes an existing live function, so
-  it is applied on merge day only, together with the app change, and only
-  after an explicit go-ahead.
+  Applied at deploy, right after the app change is live - not before, so
+  nobody who signs up while the old site still says "free" gets refused.
 
-  Before: has_journal_access() let anyone signed in into the journal tables
-  (20261107020000_free_plan_open_app.sql), with the free_plan_* triggers
-  enforcing the weekly limits for people without a subscription.
-
-  After: the same, except people with no subscription only get in if their
-  account was created before the cut-off. Everyone who joined while the free
-  plan was open keeps it exactly as it is today; anyone newer needs a
-  subscription (the 14-day trial counts - it is a 'trialing' subscription).
-
-  The cut-off MUST equal FREE_PLAN_CLOSED_AT in src/lib/featureFlags.ts. Set
-  both to the deploy time on merge day.
+  1. Top up free_plan_members with anyone who signed up since the list was
+     first filled (20261212000000_free_plan_members.sql), up to this moment:
+     they joined while the site still offered the free plan.
+  2. has_journal_access(): people with no subscription only get into the
+     journal tables if they are on that list. Members keep the free plan
+     exactly as today (the free_plan_* limit triggers are unchanged);
+     anyone else needs a subscription - the 14-day trial counts, it is a
+     'trialing' subscription. Paying users are unaffected:
+     has_active_subscription() is checked first, as before.
 */
+
+INSERT INTO public.free_plan_members (user_id, reason)
+SELECT u.id, 'signed_up_during_free_plan'
+FROM auth.users u
+WHERE u.created_at >= timestamptz '2026-11-10 07:42:50+00'
+ON CONFLICT (user_id) DO NOTHING;
 
 CREATE OR REPLACE FUNCTION public.has_journal_access()
 RETURNS boolean
@@ -29,10 +32,8 @@ AS $$
     AND (
       public.has_active_subscription()
       OR EXISTS (
-        SELECT 1
-        FROM auth.users u
-        WHERE u.id = (SELECT auth.uid())
-          AND u.created_at < timestamptz '2026-12-19 00:00:00+00'
+        SELECT 1 FROM public.free_plan_members m
+        WHERE m.user_id = (SELECT auth.uid())
       )
     );
 $$;

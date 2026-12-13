@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { isFreePlanMember } from './freePlan';
+import { fetchFreePlanMembership } from './freePlan';
 
 const ADMIN_EMAILS = [
   'brandon.jasaraj10@gmail.com',
@@ -45,9 +45,11 @@ type AuthContextType = {
   profileResolved: boolean;
   needsSubscription: boolean;
   /*
-    No subscription, but joined while the free plan was open (see
-    FREE_PLAN_CLOSED_AT), so they get the free plan rather than the paywall.
+    Whether this person is on the free_plan_members list - they actually got
+    the free plan before it closed to new signups, so they keep it.
   */
+  freePlanMember: boolean;
+  /* No subscription, but a free plan member: the free plan, not the paywall. */
   onFreePlan: boolean;
   /*
     When a failed payment's grace period runs out, or null when there isn't
@@ -120,6 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   */
   const resolvedForUser = useRef<string | null>(null);
   const [needsSubscription, setNeedsSubscription] = useState(false);
+  const [freePlanMember, setFreePlanMember] = useState(false);
   const [pastDue, setPastDue] = useState(false);
   const [cardDeclined, setCardDeclined] = useState(false);
   const [isFirstTimeUser, setIsFirstTimeUser] = useState(false);
@@ -131,6 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfile(null);
       setNeedsProfile(false);
       setNeedsSubscription(false);
+      setFreePlanMember(false);
       setIsFirstTimeUser(false);
     } catch (error) {
       console.error('Error signing out:', error);
@@ -170,7 +174,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  /*
+    Paid access first; only people without it are looked up on the free plan
+    list. Both are settled before this returns, so the caller's
+    setNeedsSubscription lands together with the membership and a member
+    never sees the price screen flash up.
+  */
   const checkSubscription = async (userId: string, userEmail?: string): Promise<boolean> => {
+    const hasAccess = await checkPaidAccess(userId, userEmail);
+    setFreePlanMember(hasAccess ? false : await fetchFreePlanMembership(userId));
+    return hasAccess;
+  };
+
+  const checkPaidAccess = async (userId: string, userEmail?: string): Promise<boolean> => {
     try {
       if (
         (userEmail && ADMIN_EMAILS.includes(userEmail.toLowerCase())) ||
@@ -477,10 +493,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await handleSignOut();
   };
 
-  const onFreePlan = needsSubscription && isFreePlanMember(user);
+  const onFreePlan = needsSubscription && freePlanMember;
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, profileResolved, showWelcome, needsProfile, needsSubscription, onFreePlan, pastDue, cardDeclined, isFirstTimeUser, setShowWelcome, setNeedsProfile, setNeedsSubscription, setIsFirstTimeUser, refreshProfile, refreshSubscription, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, profile, loading, profileResolved, showWelcome, needsProfile, needsSubscription, freePlanMember, onFreePlan, pastDue, cardDeclined, isFirstTimeUser, setShowWelcome, setNeedsProfile, setNeedsSubscription, setIsFirstTimeUser, refreshProfile, refreshSubscription, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );

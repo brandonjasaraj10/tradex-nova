@@ -56,12 +56,10 @@ export const BROKER_SYNC_ENABLED = true;
   button, the pricing section and onboarding talk about the 14-day trial
   again, and nobody new is offered "Continue free".
 
-  FREE_PLAN_CLOSED_AT is who keeps it: anyone whose account was created
-  before this moment stays on the free plan exactly as before (limits,
-  veiled Pro screens, "Continue free"). Anyone created after it gets the
-  price screen. has_journal_access() in the database uses the SAME moment
-  (migration 20261212010000_close_free_plan_to_new_signups.sql) - the two
-  must match. Set both to the deploy time on merge day.
+  Who keeps it is not decided here: it is the free_plan_members table - the
+  people who actually got the free plan (signed up while it was open, or
+  came back and used it). Members keep it exactly as before; everyone else
+  without a subscription gets the price screen. has_journal_access() in the
+  database reads the same table. Paying users are unaffected.
 */
 export const FREE_PLAN_OFFERED = false;
-export const FREE_PLAN_CLOSED_AT = '2026-12-19T00:00:00Z';
